@@ -1,0 +1,13 @@
+.price-chart {
+  min-height: 400px;
+}
+
+.source-link-small {
+  font-size: 0.75rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.source-link-small:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,184 @@
+.pea-stocks {
+  width: 100%;
+}
+
+.pea-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.5rem;
+}
+
+.pea-card {
+  background: var(--bg-primary);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all 0.3s;
+  cursor: pointer;
+  position: relative;
+}
+
+.pea-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-color: var(--accent);
+}
+
+.pea-rank {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pea-rank .rank-1 {
+  color: #FFD700;
+}
+
+.pea-rank .rank-2 {
+  color: #C0C0C0;
+}
+
+.pea-rank .rank-3 {
+  color: #CD7F32;
+}
+
+.pea-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.pea-symbol {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pea-score {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+}
+
+.score-0, .score-1 {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+.score-2 {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--warning);
+}
+
+.score-3, .score-4 {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--success);
+}
+
+.pea-name {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  line-height: 1.4;
+}
+
+.pea-price {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.pea-change {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.pea-change.positive {
+  color: var(--success);
+}
+
+.pea-change.negative {
+  color: var(--danger);
+}
+
+.pea-details {
+  display: flex;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.pea-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pea-detail .label {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.pea-detail .value {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pea-recommendation {
+  text-align: center;
+}
+
+.pea-recommendation .rec {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+.rec.fortement-recommandé {
+  background: rgba(16, 185, 129, 0.2);
+  color: var(--success);
+}
+
+.rec.recommandé {
+  background: rgba(59, 130, 246, 0.2);
+  color: var(--accent);
+}
+
+.rec.à-surveiller {
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--warning);
+}
+
+.rec.prudence {
+  background: rgba(239, 68, 68, 0.2);
+  color: var(--danger);
+}
+
+.pea-empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .pea-grid {
+    grid-template-columns: 1fr;
+  }
+}

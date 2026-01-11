@@ -1,0 +1,190 @@
+.technical-indicators {
+  min-height: 300px;
+}
+
+.indicators-empty {
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.indicators-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.25rem;
+}
+
+.indicator-item {
+  padding: 1.25rem;
+  background: var(--bg-primary);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.indicator-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+
+.indicator-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--accent);
+}
+
+.indicator-item:hover::before {
+  transform: scaleX(1);
+}
+
+.indicator-item.overbought {
+  border-left: 4px solid var(--danger);
+}
+
+.indicator-item.oversold {
+  border-left: 4px solid var(--success);
+}
+
+.indicator-item.bullish {
+  border-left: 4px solid var(--success);
+}
+
+.indicator-item.bearish {
+  border-left: 4px solid var(--danger);
+}
+
+.indicator-item.neutral {
+  border-left: 4px solid var(--text-secondary);
+}
+
+.indicator-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.indicator-item.support-resistance {
+  background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+}
+
+.indicator-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.indicator-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+  line-height: 1.2;
+}
+
+.indicator-subtitle {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}
+
+.indicator-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.indicator-status.overbought {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.indicator-status.oversold {
+  color: var(--success);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.indicator-status.neutral {
+  color: var(--text-secondary);
+  background: rgba(160, 160, 160, 0.1);
+}
+
+.indicator-status.bullish {
+  color: var(--success);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.indicator-status.bearish {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.sr-levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+.sr-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.sr-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.sr-item.resistance {
+  border-left: 4px solid var(--danger);
+}
+
+.sr-item.support {
+  border-left: 4px solid var(--success);
+}
+
+.sr-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sr-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .indicators-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .sr-levels {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}

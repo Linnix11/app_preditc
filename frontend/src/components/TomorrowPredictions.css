@@ -1,0 +1,247 @@
+.tomorrow-predictions {
+  width: 100%;
+}
+
+.predictions-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.predictions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.prediction-card {
+  background: var(--bg-primary);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all 0.3s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.prediction-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+
+.prediction-card.haussier::before {
+  background: var(--success);
+}
+
+.prediction-card.baissier::before {
+  background: var(--danger);
+}
+
+.prediction-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-color: var(--accent);
+}
+
+.prediction-card:hover::before {
+  transform: scaleX(1);
+}
+
+.prediction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.prediction-symbol {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.prediction-confidence {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+}
+
+.confidence-0, .confidence-1 {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+.confidence-2 {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--warning);
+}
+
+.confidence-3, .confidence-4 {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--success);
+}
+
+.prediction-price {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+.prediction-price .current {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.prediction-price .arrow {
+  color: var(--text-secondary);
+}
+
+.prediction-price .predicted {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+.prediction-price .predicted.positive {
+  color: var(--success);
+}
+
+.prediction-price .predicted.negative {
+  color: var(--danger);
+}
+
+.prediction-change {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.prediction-change.positive {
+  color: var(--success);
+}
+
+.prediction-change.negative {
+  color: var(--danger);
+}
+
+.prediction-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.prediction-sentiment {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.prediction-sentiment .label {
+  color: var(--text-secondary);
+}
+
+.prediction-sentiment .value {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.sentiment-haussier, .sentiment-très-haussier {
+  color: var(--success);
+}
+
+.sentiment-baissier, .sentiment-très-baissier {
+  color: var(--danger);
+}
+
+.sentiment-neutre {
+  color: var(--text-secondary);
+}
+
+.prediction-recommendation {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 8px;
+}
+
+.prediction-recommendation .achat {
+  color: var(--success);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.prediction-recommendation .vente {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.prediction-recommendation .surveiller {
+  color: var(--warning);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.prediction-recommendation .attendre {
+  color: var(--text-secondary);
+  background: rgba(160, 160, 160, 0.1);
+}
+
+.prediction-levels {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.prediction-levels .level {
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.prediction-levels .support {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--success);
+}
+
+.prediction-levels .resistance {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+.predictions-error,
+.predictions-empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .predictions-grid {
+    grid-template-columns: 1fr;
+  }
+}

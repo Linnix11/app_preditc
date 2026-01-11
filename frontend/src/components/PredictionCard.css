@@ -1,0 +1,127 @@
+.prediction-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.prediction-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  border-color: var(--accent);
+}
+
+.prediction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+}
+
+.prediction-symbol {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.prediction-price {
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+}
+
+.trend-icon {
+  flex-shrink: 0;
+}
+
+.trend-icon.positive {
+  color: var(--success);
+}
+
+.trend-icon.negative {
+  color: var(--danger);
+}
+
+.prediction-body {
+  margin-bottom: 1.5rem;
+}
+
+.prediction-value {
+  margin-bottom: 1rem;
+}
+
+.prediction-label {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.prediction-amount {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.prediction-amount.positive {
+  color: var(--success);
+}
+
+.prediction-amount.negative {
+  color: var(--danger);
+}
+
+.prediction-percent {
+  font-size: 1rem;
+  margin-left: 0.5rem;
+}
+
+.prediction-confidence {
+  margin-bottom: 1rem;
+}
+
+.confidence-label {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.confidence-bar {
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.confidence-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--danger), var(--warning), var(--success));
+  transition: width 0.3s;
+}
+
+.confidence-score {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.prediction-risks {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--warning);
+  padding: 0.5rem;
+  background: rgba(245, 158, 11, 0.1);
+  border-radius: 6px;
+}
+
+.prediction-footer {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}

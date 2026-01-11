@@ -1,0 +1,83 @@
+.top-movers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mover-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mover-item:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--accent);
+}
+
+.mover-rank {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  min-width: 40px;
+}
+
+.mover-info {
+  flex: 1;
+}
+
+.mover-symbol {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.mover-price {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.mover-change {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}
+
+.mover-change.positive {
+  color: var(--success);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.mover-change.negative {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.mover-arrow {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.mover-item:hover .mover-arrow {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.top-movers-empty {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
