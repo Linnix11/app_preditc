@@ -1,16 +1,59 @@
 import { useState, useEffect, memo } from 'react'
 import { Calendar, TrendingUp, TrendingDown, AlertCircle, Target } from 'lucide-react'
 import { tomorrowPredictionsAPI } from '../services/api'
+import { useWebSocket } from '../hooks/useWebSocket'
 import LoadingSpinner from './LoadingSpinner'
 import './TomorrowPredictions.css'
 
 const TomorrowPredictions = memo(function TomorrowPredictions({ onSymbolClick }) {
+  const { predictions: wsPredictions, symbolQuotes, subscribeSymbol, unsubscribeSymbol, isConnected } = useWebSocket()
   const [predictions, setPredictions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    loadPredictions()
+    if (wsPredictions && wsPredictions.predictions) {
+      const symbols = wsPredictions.predictions.slice(0, 10).map(p => p.symbol)
+
+      symbols.forEach(symbol => {
+        subscribeSymbol(symbol)
+      })
+
+      return () => {
+        symbols.forEach(symbol => {
+          unsubscribeSymbol(symbol)
+        })
+      }
+    }
+  }, [wsPredictions, subscribeSymbol, unsubscribeSymbol])
+
+  useEffect(() => {
+    if (wsPredictions && wsPredictions.predictions) {
+      const updatedPredictions = wsPredictions.predictions.slice(0, 10).map(p => {
+        const realTimeQuote = symbolQuotes.get(p.symbol)
+        const currentPrice = realTimeQuote?.price || p.current_price
+
+        const predictedChange = p.predicted_price - currentPrice
+        const predictedChangePercent = currentPrice > 0 ? (predictedChange / currentPrice) * 100 : p.predicted_change_percent
+
+        return {
+          ...p,
+          current_price: currentPrice,
+          predicted_change: predictedChange,
+          predicted_change_percent: predictedChangePercent
+        }
+      })
+
+      setPredictions(updatedPredictions)
+      setLoading(false)
+      setError(null)
+    }
+  }, [wsPredictions, symbolQuotes])
+
+  useEffect(() => {
+    if (!wsPredictions && loading) {
+      loadPredictions()
+    }
   }, [])
 
   const loadPredictions = async () => {
@@ -20,7 +63,7 @@ const TomorrowPredictions = memo(function TomorrowPredictions({ onSymbolClick })
       const response = await tomorrowPredictionsAPI.getTopPredictions(10)
       const preds = response.data?.predictions || []
       setPredictions(preds)
-      
+
       if (preds.length === 0) {
         setError('Aucune prédiction disponible pour le moment')
       }
@@ -86,7 +129,7 @@ const TomorrowPredictions = memo(function TomorrowPredictions({ onSymbolClick })
                 <TrendingDown size={16} />
               )}
               <span>
-                {pred.predicted_change >= 0 ? '+' : ''}{pred.predicted_change.toFixed(2)} 
+                {pred.predicted_change >= 0 ? '+' : ''}{pred.predicted_change.toFixed(2)}
                 ({pred.predicted_change >= 0 ? '+' : ''}{pred.predicted_change_percent.toFixed(2)}%)
               </span>
             </div>

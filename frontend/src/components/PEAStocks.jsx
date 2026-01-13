@@ -1,15 +1,26 @@
 import { useState, useEffect, memo } from 'react'
 import { TrendingUp, TrendingDown, Star, Award } from 'lucide-react'
 import { peaAPI } from '../services/api'
+import { useWebSocket } from '../hooks/useWebSocket'
 import LoadingSpinner from './LoadingSpinner'
 import './PEAStocks.css'
 
 const PEAStocks = memo(function PEAStocks({ onStockClick }) {
+  const { peaStocks: wsPeaStocks } = useWebSocket()
   const [stocks, setStocks] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadStocks()
+    if (wsPeaStocks && wsPeaStocks.stocks) {
+      setStocks(wsPeaStocks.stocks.slice(0, 10))
+      setLoading(false)
+    }
+  }, [wsPeaStocks])
+
+  useEffect(() => {
+    if (!wsPeaStocks) {
+      loadStocks()
+    }
   }, [])
 
   const loadStocks = async () => {
@@ -65,7 +76,7 @@ const PEAStocks = memo(function PEAStocks({ onStockClick }) {
                 <TrendingDown size={14} />
               )}
               <span>
-                {stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)} 
+                {stock.change >= 0 ? '+' : ''}{stock.change.toFixed(2)}
                 ({stock.change_percent >= 0 ? '+' : ''}{stock.change_percent.toFixed(2)}%)
               </span>
             </div>

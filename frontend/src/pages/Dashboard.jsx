@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { TrendingUp, TrendingDown, Activity, Zap, Newspaper, AlertCircle, TrendingUp as UpIcon } from 'lucide-react'
-import { marketDataAPI, marketNewsAPI } from '../services/api'
+import { TrendingUp, TrendingDown, Activity, Zap, Newspaper, AlertCircle } from 'lucide-react'
 import { useWebSocket } from '../hooks/useWebSocket'
-import { useCache } from '../hooks/useCache'
+import { marketDataAPI, marketNewsAPI } from '../services/api'
+import { filterValidStocks, getTopGainers, getTopLosers, formatStockQuote } from '../utils/stockFormatter'
 import LiveMarketWidget from '../components/LiveMarketWidget'
 import TopMovers from '../components/TopMovers'
 import QuickSearch from '../components/QuickSearch'
@@ -15,10 +15,17 @@ import PEAStocks from '../components/PEAStocks'
 import Commodities from '../components/Commodities'
 import './Dashboard.css'
 
+const POPULAR_STOCKS = [
+  'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA', 'JPM', 'V', 'JNJ',
+  'WMT', 'PG', 'MA', 'UNH', 'HD', 'DIS', 'BAC', 'ADBE', 'NFLX', 'CRM',
+  'INTC', 'AMD', 'QCOM', 'AVGO', 'CSCO', 'ORCL', 'IBM', 'GS', 'MS', 'C',
+  'WFC', 'COF', 'AXP', 'PYPL', 'SQ', 'XOM', 'CVX', 'COP', 'T', 'VZ'
+]
+const BATCH_SIZE = 20
+
 function Dashboard() {
   const navigate = useNavigate()
-  const { liveData, isConnected } = useWebSocket()
-  const { get, set } = useCache()
+  const { liveData, topMovers: wsTopMovers, marketNews: wsMarketNews, isConnected } = useWebSocket()
   const [topGainers, setTopGainers] = useState([])
   const [topLosers, setTopLosers] = useState([])
   const [marketNews, setMarketNews] = useState([])
@@ -26,156 +33,74 @@ function Dashboard() {
   const [lastUpdate, setLastUpdate] = useState(null)
   const [error, setError] = useState(null)
 
-  // Symboles populaires à suivre pour les top movers
-  const popularSymbols = useMemo(() => [
-    'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META', 'NVDA', 'JPM', 'V', 'JNJ',
-    'WMT', 'PG', 'MA', 'UNH', 'HD', 'DIS', 'BAC', 'ADBE', 'NFLX', 'CRM'
-  ], [])
-
-  const loadTopMovers = useCallback(async () => {
+  const loadInitialData = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
-      
-      // Vérifier le cache d'abord
-      const cacheKey = 'top_movers'
-      const cached = get(cacheKey)
-      if (cached && cached.gainers && cached.losers) {
-        const cacheAge = Date.now() - (cached.timestamp || 0)
-        if (cacheAge < 30000) { // 30 secondes
-          setTopGainers(cached.gainers)
-          setTopLosers(cached.losers)
-          setLastUpdate(cached.timestamp)
-          setLoading(false)
-          return
+
+      const allQuotes = {}
+      for (let i = 0; i < POPULAR_STOCKS.length; i += BATCH_SIZE) {
+        try {
+          const batch = POPULAR_STOCKS.slice(i, i + BATCH_SIZE)
+          const quotesResponse = await marketDataAPI.getQuotes(batch)
+          Object.assign(allQuotes, quotesResponse.data?.quotes || {})
+        } catch (err) {
         }
       }
 
-      // Récupérer les données
-      const response = await marketDataAPI.getQuotes(popularSymbols)
-      
-      // Le backend retourne { quotes: {...}, timestamp: ..., count: ... }
-      const quotesData = response.data?.quotes || {}
-      const quotes = Object.values(quotesData)
-        .filter(q => q && !q.error && q.price !== undefined && q.price !== null && q.price > 0)
-      
-      if (quotes.length === 0) {
-        setError('Aucune donnée disponible')
-        setTopGainers([])
-        setTopLosers([])
-        setLoading(false)
-        return
-      }
-      
-      // Trier par variation
-      const sorted = [...quotes].sort((a, b) => {
-        const aChange = a.change_percent || 0
-        const bChange = b.change_percent || 0
-        return bChange - aChange
-      })
-      
-      // Top gainers (variations positives)
-      const gainers = sorted
-        .filter(q => (q.change_percent || 0) > 0)
-        .slice(0, 5)
-        .map(q => ({
-          symbol: q.symbol,
-          price: parseFloat(q.price) || 0,
-          change: parseFloat(q.change) || 0,
-          change_percent: parseFloat(q.change_percent) || 0
-        }))
-      
-      // Top losers (variations négatives)
-      const losers = sorted
-        .filter(q => (q.change_percent || 0) < 0)
-        .slice(-5)
-        .reverse()
-        .map(q => ({
-          symbol: q.symbol,
-          price: parseFloat(q.price) || 0,
-          change: parseFloat(q.change) || 0,
-          change_percent: parseFloat(q.change_percent) || 0
-        }))
+      const validQuotes = filterValidStocks(allQuotes)
 
-      setTopGainers(gainers)
-      setTopLosers(losers)
-      const now = Date.now()
-      setLastUpdate(now)
-      
-      // Mettre en cache
-      set(cacheKey, { 
-        gainers, 
-        losers, 
-        timestamp: now 
-      })
+      if (validQuotes.length > 0) {
+        setTopGainers(getTopGainers(validQuotes))
+        setTopLosers(getTopLosers(validQuotes))
+        setLastUpdate(Date.now())
+        setError(null)
+      } else {
+        setError('Aucune donnée disponible pour le moment. Vérifiez votre connexion.')
+      }
+
+      const newsResponse = await marketNewsAPI.getMarketNews(10)
+      if (newsResponse.data?.news) {
+        setMarketNews(newsResponse.data.news)
+      }
     } catch (err) {
-      console.error('Erreur chargement top movers:', err)
-      setError(err.message || 'Erreur lors du chargement des données')
-      setTopGainers([])
-      setTopLosers([])
+      setError('Erreur lors du chargement des données')
     } finally {
       setLoading(false)
     }
-  }, [popularSymbols, get, set])
-
-  const loadMarketNews = useCallback(async () => {
-    try {
-      const cacheKey = 'market_news'
-      const cached = get(cacheKey)
-      if (cached && cached.news) {
-        const cacheAge = Date.now() - (cached.timestamp || 0)
-        if (cacheAge < 300000) { // 5 minutes
-          setMarketNews(cached.news)
-          return
-        }
-      }
-
-      const response = await marketNewsAPI.getMarketNews(10)
-      const data = response.data
-      
-      if (data.news) {
-        setMarketNews(data.news)
-        set(cacheKey, { news: data.news, timestamp: Date.now() })
-      }
-    } catch (err) {
-      console.error('Erreur chargement market news:', err)
-    }
-  }, [get, set])
+  }, [])
 
   useEffect(() => {
-    let isMounted = true
-    
-    const loadData = async () => {
-      if (isMounted) {
-        await Promise.all([
-          loadTopMovers(),
-          loadMarketNews()
-        ])
+    loadInitialData()
+    const timeout = setTimeout(() => {
+      if (topGainers.length === 0 && topLosers.length === 0) {
+        loadInitialData()
       }
+    }, 3000)
+    return () => clearTimeout(timeout)
+  }, [])
+
+  useEffect(() => {
+    if (wsTopMovers) {
+      if (wsTopMovers.gainers?.length > 0) {
+        setTopGainers(wsTopMovers.gainers.slice(0, 5).map(formatStockQuote))
+      }
+      if (wsTopMovers.losers?.length > 0) {
+        setTopLosers(wsTopMovers.losers.slice(0, 5).map(formatStockQuote))
+      }
+      if (wsTopMovers.timestamp) {
+        setLastUpdate(new Date(wsTopMovers.timestamp).getTime())
+      }
+      setLoading(false)
+      setError(null)
     }
-    
-    loadData()
-    
-    // Rafraîchir toutes les 30 secondes
-    const interval = setInterval(() => {
-      if (isMounted) {
-        loadTopMovers()
-      }
-    }, 30000)
-    
-    // Rafraîchir les news toutes les 5 minutes
-    const newsInterval = setInterval(() => {
-      if (isMounted) {
-        loadMarketNews()
-      }
-    }, 300000)
-    
-    return () => {
-      isMounted = false
-      clearInterval(interval)
-      clearInterval(newsInterval)
+  }, [wsTopMovers])
+
+  useEffect(() => {
+    if (wsMarketNews?.news) {
+      setMarketNews(wsMarketNews.news.slice(0, 10))
     }
-  }, [loadTopMovers, loadMarketNews])
+  }, [wsMarketNews])
 
   const handleSymbolClick = useCallback((symbol) => {
     navigate(`/symbol/${symbol}`)
@@ -184,7 +109,6 @@ function Dashboard() {
   return (
     <div className="dashboard">
       <div className="container">
-        {/* Header avec statut */}
         <div className="dashboard-header">
           <div>
             <h1>Marchés Boursiers en Temps Réel</h1>
@@ -218,43 +142,39 @@ function Dashboard() {
           </div>
         )}
 
-        {/* Résumé du marché */}
-        <MarketSummary 
-          gainers={topGainers} 
+        <MarketSummary
+          gainers={topGainers}
           losers={topLosers}
           liveData={liveData}
         />
 
         <div className="dashboard-grid">
-          {/* Top Gainers */}
           <div className="dashboard-section">
             <div className="section-header">
               <TrendingUp className="section-icon gainers" size={24} />
               <h2>Top Gainers du Jour</h2>
             </div>
-            <TopMovers 
-              movers={topGainers} 
+            <TopMovers
+              movers={topGainers}
               type="gainers"
               loading={loading}
               onClick={handleSymbolClick}
             />
           </div>
 
-          {/* Top Losers */}
           <div className="dashboard-section">
             <div className="section-header">
               <TrendingDown className="section-icon losers" size={24} />
               <h2>Top Losers du Jour</h2>
             </div>
-            <TopMovers 
-              movers={topLosers} 
+            <TopMovers
+              movers={topLosers}
               type="losers"
               loading={loading}
               onClick={handleSymbolClick}
             />
           </div>
 
-          {/* Actualités du marché */}
           <div className="dashboard-section full-width">
             <div className="section-header">
               <Newspaper className="section-icon" size={24} />
@@ -263,7 +183,6 @@ function Dashboard() {
             <MarketNews news={marketNews} />
           </div>
 
-          {/* Marchés en Direct */}
           <div className="dashboard-section full-width">
             <div className="section-header">
               <Activity className="section-icon" size={24} />
@@ -272,7 +191,6 @@ function Dashboard() {
             <LiveMarketWidget data={liveData} />
           </div>
 
-          {/* Prédictions du Jour */}
           <div className="dashboard-section full-width">
             <div className="section-header">
               <Zap className="section-icon" size={24} />
@@ -281,7 +199,6 @@ function Dashboard() {
             <PredictionHighlights onSymbolClick={handleSymbolClick} />
           </div>
 
-          {/* Prédictions pour le Lendemain */}
           <div className="dashboard-section full-width">
             <div className="section-header">
               <Zap className="section-icon" size={24} />
@@ -290,7 +207,6 @@ function Dashboard() {
             <TomorrowPredictions onSymbolClick={handleSymbolClick} />
           </div>
 
-          {/* Top Actions PEA */}
           <div className="dashboard-section full-width">
             <div className="section-header">
               <TrendingUp className="section-icon" size={24} />
@@ -299,7 +215,6 @@ function Dashboard() {
             <PEAStocks onStockClick={handleSymbolClick} />
           </div>
 
-          {/* Matières Premières */}
           <div className="dashboard-section full-width">
             <div className="section-header">
               <Activity className="section-icon" size={24} />

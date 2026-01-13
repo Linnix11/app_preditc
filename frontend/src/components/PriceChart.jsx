@@ -34,33 +34,56 @@ function PriceChart({ data, symbol }) {
           </a>
         )}
       </div>
-      <ResponsiveContainer width="100%" height={400}>
-        <LineChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+      <ResponsiveContainer width="100%" height={500}>
+        <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
+          <defs>
+            <linearGradient id={`colorGradient-${symbol}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.8} />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.1} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
           <XAxis
             dataKey="date"
             stroke="var(--text-secondary)"
-            style={{ fontSize: '12px' }}
+            style={{ fontSize: '12px', fontWeight: 500 }}
+            tick={{ fill: 'var(--text-secondary)' }}
           />
           <YAxis
             stroke="var(--text-secondary)"
-            style={{ fontSize: '12px' }}
+            style={{ fontSize: '12px', fontWeight: 500 }}
             domain={['auto', 'auto']}
+            tick={{ fill: 'var(--text-secondary)' }}
+            tickFormatter={(value) => `$${value.toFixed(0)}`}
           />
           <Tooltip
             contentStyle={{
               backgroundColor: 'var(--bg-secondary)',
               border: '1px solid var(--border)',
-              borderRadius: '8px',
+              borderRadius: '12px',
+              color: 'var(--text-primary)',
+              boxShadow: 'var(--shadow-lg)',
+              padding: '0.75rem 1rem'
+            }}
+            labelStyle={{
+              fontWeight: 600,
+              marginBottom: '0.5rem',
               color: 'var(--text-primary)'
             }}
+            formatter={(value) => [`$${value.toFixed(2)}`, 'Prix']}
           />
           <Line
             type="monotone"
             dataKey="price"
-            stroke="var(--accent)"
-            strokeWidth={2}
+            stroke={`url(#colorGradient-${symbol})`}
+            strokeWidth={3}
             dot={false}
+            activeDot={{
+              r: 8,
+              fill: 'var(--accent)',
+              stroke: 'white',
+              strokeWidth: 2
+            }}
             name="Prix"
           />
         </LineChart>

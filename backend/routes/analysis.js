@@ -1,6 +1,3 @@
-/**
- * Routes pour l'analyse technique
- */
 import express from 'express';
 import dataFetcher from '../services/dataFetcher.js';
 import { validateSymbol } from '../utils/validators.js';
@@ -10,17 +7,12 @@ import { calculateAllIndicators } from '../services/technicalAnalysis.js';
 
 const router = express.Router();
 
-/**
- * GET /api/analysis/:symbol
- * Obtenir l'analyse technique complète
- */
 router.get('/:symbol', async (req, res, next) => {
   try {
     const symbol = validateSymbol(req.params.symbol);
-    
-    // Récupérer les données historiques
+
     const historicalData = await dataFetcher.getHistoricalData(symbol, '6mo', '1d');
-    
+
     if (!historicalData.data || historicalData.data.length === 0) {
       return next(new DataFetchError(`Aucune donnée disponible pour ${symbol}`, symbol));
     }
@@ -32,10 +24,8 @@ router.get('/:symbol', async (req, res, next) => {
       ));
     }
 
-    // Calculer les indicateurs techniques
     const rawIndicators = await calculateAllIndicators(historicalData.data);
-    
-    // Formater les indicateurs pour le frontend
+
     const lastIndex = historicalData.data.length - 1;
     const indicators = {
       rsi: {
@@ -70,7 +60,7 @@ router.get('/:symbol', async (req, res, next) => {
       support_resistance: rawIndicators.support_resistance || { resistance: null, support: null },
       volume_sma: rawIndicators.volume_sma || []
     };
-    
+
     const result = {
       symbol: symbol.toUpperCase(),
       current_price: historicalData.data[lastIndex].close,

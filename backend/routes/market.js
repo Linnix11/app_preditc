@@ -1,6 +1,3 @@
-/**
- * Routes pour les données de marché
- */
 import express from 'express';
 import dataFetcher from '../services/dataFetcher.js';
 import { validateSymbol, validatePeriod, validateInterval, handleValidationErrors } from '../utils/validators.js';
@@ -9,10 +6,6 @@ import logger from '../utils/logger.js';
 
 const router = express.Router();
 
-/**
- * GET /api/market/quote/:symbol
- * Obtenir une cotation en temps réel
- */
 router.get('/quote/:symbol', async (req, res, next) => {
   try {
     const symbol = validateSymbol(req.params.symbol);
@@ -27,20 +20,16 @@ router.get('/quote/:symbol', async (req, res, next) => {
   }
 });
 
-/**
- * GET /api/market/quotes?symbols=AAPL,MSFT,GOOGL
- * Obtenir plusieurs cotations
- */
 router.get('/quotes', async (req, res, next) => {
   try {
     const { symbols } = req.query;
-    
+
     if (!symbols) {
       return res.status(400).json({ error: 'Paramètre symbols requis' });
     }
 
     const symbolList = symbols.split(',').map(s => validateSymbol(s.trim())).filter(Boolean);
-    
+
     if (symbolList.length === 0) {
       return res.status(400).json({ error: 'Aucun symbole valide fourni' });
     }
@@ -57,16 +46,12 @@ router.get('/quotes', async (req, res, next) => {
   }
 });
 
-/**
- * GET /api/market/historical/:symbol?period=1mo&interval=1d
- * Obtenir les données historiques
- */
 router.get('/historical/:symbol', async (req, res, next) => {
   try {
     const symbol = validateSymbol(req.params.symbol);
     const period = validatePeriod(req.query.period || '1mo');
     const interval = validateInterval(req.query.interval || '1d');
-    
+
     const data = await dataFetcher.getHistoricalData(symbol, period, interval);
     res.json(data);
   } catch (error) {
@@ -78,14 +63,10 @@ router.get('/historical/:symbol', async (req, res, next) => {
   }
 });
 
-/**
- * GET /api/market/search?query=AAPL
- * Rechercher un symbole
- */
 router.get('/search', async (req, res, next) => {
   try {
     const { query } = req.query;
-    
+
     if (!query || query.trim().length < 1) {
       return res.status(400).json({ error: 'La requête de recherche ne peut pas être vide' });
     }

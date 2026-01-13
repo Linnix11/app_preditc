@@ -1,31 +1,76 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { tomorrowPredictionsAPI } from '../services/api'
-import { useCache } from '../hooks/useCache'
+import { useWebSocket } from '../hooks/useWebSocket'
 import PredictionCard from './PredictionCard'
 import LoadingSpinner from './LoadingSpinner'
 import './PredictionHighlights.css'
 
 function PredictionHighlights({ onSymbolClick }) {
+  const { predictions: wsPredictions, symbolQuotes, subscribeSymbol, unsubscribeSymbol, isConnected } = useWebSocket()
   const [predictions, setPredictions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const { get, set } = useCache()
 
-  const loadPredictions = useCallback(async () => {
+  useEffect(() => {
+    if (wsPredictions && wsPredictions.predictions) {
+      const symbols = wsPredictions.predictions.slice(0, 5).map(p => p.symbol)
+
+      symbols.forEach(symbol => {
+        subscribeSymbol(symbol)
+      })
+
+      return () => {
+        symbols.forEach(symbol => {
+          unsubscribeSymbol(symbol)
+        })
+      }
+    }
+  }, [wsPredictions, subscribeSymbol, unsubscribeSymbol])
+
+  useEffect(() => {
+    if (wsPredictions && wsPredictions.predictions) {
+      const updatedPredictions = wsPredictions.predictions.slice(0, 5).map(p => {
+        const realTimeQuote = symbolQuotes.get(p.symbol)
+        const currentPrice = realTimeQuote?.price || p.current_price
+
+        const predictedChange = p.predicted_price - currentPrice
+        const predictedChangePercent = currentPrice > 0 ? (predictedChange / currentPrice) * 100 : p.predicted_change_percent
+
+        return {
+          symbol: p.symbol,
+          current_price: currentPrice,
+          predicted_price: p.predicted_price,
+          predicted_change: predictedChange,
+          predicted_change_percent: predictedChangePercent,
+          confidence: { score: p.confidence || 50 },
+          prediction: {
+            ensemble: {
+              price: p.predicted_price,
+              change_percent: predictedChangePercent
+            }
+          },
+          sentiment: p.sentiment,
+          recommendation: p.recommendation
+        }
+      })
+
+      setPredictions(updatedPredictions)
+      setLoading(false)
+      setError(null)
+    }
+  }, [wsPredictions, symbolQuotes])
+
+  useEffect(() => {
+    if (!wsPredictions && loading) {
+      loadPredictions()
+    }
+  }, [])
+
+  const loadPredictions = async () => {
     try {
       setLoading(true)
       setError(null)
-      
-      // Vérifier le cache
-      const cacheKey = 'predictions_highlights'
-      const cached = get(cacheKey)
-      if (cached && cached.data && Date.now() - cached.timestamp < 300000) {
-        setPredictions(cached.data)
-        setLoading(false)
-        return
-      }
 
-      // Utiliser les prédictions du lendemain (plus rapides et fiables)
       const response = await tomorrowPredictionsAPI.getTopPredictions(5)
       const preds = (response.data?.predictions || []).map(p => ({
         symbol: p.symbol,
@@ -46,7 +91,6 @@ function PredictionHighlights({ onSymbolClick }) {
 
       if (preds.length > 0) {
         setPredictions(preds)
-        set(cacheKey, { data: preds, timestamp: Date.now() })
       } else {
         setError('Aucune prédiction disponible pour le moment')
       }
@@ -56,14 +100,7 @@ function PredictionHighlights({ onSymbolClick }) {
     } finally {
       setLoading(false)
     }
-  }, [get, set])
-
-  useEffect(() => {
-    loadPredictions()
-    // Rafraîchir toutes les 5 minutes
-    const interval = setInterval(loadPredictions, 300000)
-    return () => clearInterval(interval)
-  }, [loadPredictions])
+  }
 
   if (loading) {
     return <LoadingSpinner />

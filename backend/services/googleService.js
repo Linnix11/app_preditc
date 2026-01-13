@@ -1,14 +1,8 @@
-/**
- * Services d'intégration Google APIs
- */
 import { google } from 'googleapis';
 import axios from 'axios';
 import config from '../config.js';
 import logger from '../utils/logger.js';
 
-/**
- * Obtenir le statut des APIs Google
- */
 export function getGoogleStatus() {
   return {
     custom_search: {
@@ -31,9 +25,6 @@ export function getGoogleStatus() {
   };
 }
 
-/**
- * Rechercher des actualités financières via Google Custom Search API
- */
 export async function searchGoogleNews(query, limit = 10) {
   if (!config.googleApiKey || !config.googleCseId) {
     return {
@@ -49,18 +40,18 @@ export async function searchGoogleNews(query, limit = 10) {
       key: config.googleApiKey,
       cx: config.googleCseId,
       q: `${query} finance stock news`,
-      num: Math.min(limit, 10), // Max 10 par requête
+      num: Math.min(limit, 10),
       safe: 'active'
     };
 
     const response = await axios.get(url, { params, timeout: config.httpTimeout });
-    
+
     const newsItems = (response.data.items || []).slice(0, limit).map(item => ({
       title: item.title || '',
       snippet: item.snippet || '',
       link: item.link || '',
       source: item.displayLink || '',
-      published: new Date().toISOString() // Google CSE ne fournit pas toujours la date
+      published: new Date().toISOString()
     }));
 
     return {

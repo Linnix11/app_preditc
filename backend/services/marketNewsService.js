@@ -1,20 +1,12 @@
-/**
- * Service pour récupérer les actualités de marché générales
- * Multi-sources pour plus de diversité
- */
 import config from '../config.js';
 import logger from '../utils/logger.js';
 import { searchGoogleNews } from './googleService.js';
 import axios from 'axios';
 
-/**
- * Obtenir les actualités de marché du jour
- */
 export async function getMarketNews(limit = 20) {
   try {
     const newsItems = [];
-    
-    // Recherches pour obtenir des actualités de marché
+
     const searchQueries = [
       'stock market news today',
       'financial news',
@@ -28,9 +20,8 @@ export async function getMarketNews(limit = 20) {
       'commodities market'
     ];
 
-    // Utiliser Google Custom Search si disponible
     if (config.googleApiKey && config.googleCseId) {
-      for (const query of searchQueries.slice(0, 5)) { // Limiter à 5 requêtes
+      for (const query of searchQueries.slice(0, 5)) {
         try {
           const results = await searchGoogleNews(query, 5);
           if (results && results.news && results.news.length > 0) {
@@ -48,18 +39,15 @@ export async function getMarketNews(limit = 20) {
         }
       }
     }
-    
-    // Toujours ajouter des actualités factices enrichies pour avoir du contenu
+
     const fallbackNews = getFallbackNews();
     newsItems.push(...fallbackNews);
-    
-    // Trier par impact et date
+
     const sortedNews = newsItems
-      .filter((item, index, self) => 
-        index === self.findIndex(t => t.link === item.link || t.title === item.title) // Dédupliquer
+      .filter((item, index, self) =>
+        index === self.findIndex(t => t.link === item.link || t.title === item.title)
       )
       .sort((a, b) => {
-        // Trier par impact d'abord, puis par date
         if (b.impact !== a.impact) {
           return b.impact - a.impact;
         }
@@ -75,7 +63,6 @@ export async function getMarketNews(limit = 20) {
     };
   } catch (error) {
     logger.error('Erreur getMarketNews:', error);
-    // Retourner au moins les actualités factices en cas d'erreur
     return {
       news: getFallbackNews().slice(0, limit),
       count: Math.min(getFallbackNews().length, limit),
@@ -85,9 +72,6 @@ export async function getMarketNews(limit = 20) {
   }
 }
 
-/**
- * Actualités factices enrichies pour le développement
- */
 function getFallbackNews() {
   const now = new Date();
   return [
@@ -259,14 +243,10 @@ function getFallbackNews() {
   ];
 }
 
-/**
- * Extraire les symboles d'actions mentionnés dans le texte
- */
 function extractAffectedSymbols(title, snippet) {
   const text = `${title} ${snippet}`;
   const symbols = [];
-  
-  // Symboles populaires à rechercher
+
   const popularSymbols = [
     'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'TSLA', 'NVDA', 'NFLX',
     'JPM', 'BAC', 'WFC', 'GS', 'C', 'MS', 'V', 'MA', 'PYPL',
@@ -277,16 +257,14 @@ function extractAffectedSymbols(title, snippet) {
     'INTC', 'AMD', 'QCOM', 'AVGO',
     'SPY', 'QQQ', 'DIA', 'IWM', 'VTI'
   ];
-  
-  // Rechercher les symboles dans le texte
+
   popularSymbols.forEach(symbol => {
     const regex = new RegExp(`\\b${symbol}\\b`, 'i');
     if (regex.test(text)) {
       symbols.push(symbol);
     }
   });
-  
-  // Rechercher des patterns comme "$AAPL" ou "AAPL stock"
+
   const symbolPattern = /\$([A-Z]{1,5})\b/g;
   let match;
   while ((match = symbolPattern.exec(text)) !== null) {
@@ -294,8 +272,7 @@ function extractAffectedSymbols(title, snippet) {
       symbols.push(match[1]);
     }
   }
-  
-  // Détecter les secteurs mentionnés et associer des symboles
+
   const sectorMapping = {
     'tech': ['AAPL', 'MSFT', 'GOOGL', 'META', 'NVDA'],
     'technologique': ['AAPL', 'MSFT', 'GOOGL', 'META', 'NVDA'],
@@ -310,7 +287,7 @@ function extractAffectedSymbols(title, snippet) {
     'retail': ['WMT', 'TGT', 'HD'],
     'détaillant': ['WMT', 'TGT', 'HD']
   };
-  
+
   const lowerText = text.toLowerCase();
   Object.keys(sectorMapping).forEach(keyword => {
     if (lowerText.includes(keyword)) {
@@ -321,18 +298,14 @@ function extractAffectedSymbols(title, snippet) {
       });
     }
   });
-  
-  return symbols.slice(0, 5); // Limiter à 5 symboles max
+
+  return symbols.slice(0, 5);
 }
 
-/**
- * Estimer l'impact d'une actualité sur le marché
- */
 function estimateImpact(title, snippet) {
   const text = `${title} ${snippet}`.toLowerCase();
-  let impact = 1; // Impact par défaut
+  let impact = 1;
 
-  // Mots-clés à fort impact
   const highImpactKeywords = [
     'fed', 'federal reserve', 'interest rate', 'inflation', 'recession',
     'earnings', 'profit', 'loss', 'bankruptcy', 'merger', 'acquisition',
@@ -340,7 +313,6 @@ function estimateImpact(title, snippet) {
     'recession', 'dépression', 'crise', 'krach'
   ];
 
-  // Mots-clés à impact moyen
   const mediumImpactKeywords = [
     'forecast', 'outlook', 'guidance', 'revenue', 'sales',
     'unemployment', 'gdp', 'economic', 'trade war', 'tariff',
@@ -362,9 +334,6 @@ function estimateImpact(title, snippet) {
   return impact;
 }
 
-/**
- * Obtenir la catégorie depuis la requête
- */
 function getCategoryFromQuery(query) {
   if (query.includes('fed') || query.includes('interest')) return 'Monetary Policy';
   if (query.includes('inflation') || query.includes('economic')) return 'Economy';

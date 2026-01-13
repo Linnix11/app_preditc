@@ -1,12 +1,5 @@
-/**
- * Service d'analyse technique
- * Calcul des indicateurs techniques (RSI, MACD, Bollinger, etc.)
- */
 import { RSI, MACD, SMA, EMA, BollingerBands } from 'technicalindicators';
 
-/**
- * Calculer tous les indicateurs techniques
- */
 export async function calculateAllIndicators(data) {
   const closes = data.map(d => d.close);
   const highs = data.map(d => d.high);
@@ -15,7 +8,6 @@ export async function calculateAllIndicators(data) {
 
   const indicators = {};
 
-  // RSI (14 périodes)
   try {
     const rsiInput = {
       values: closes,
@@ -26,7 +18,6 @@ export async function calculateAllIndicators(data) {
     indicators.rsi = [];
   }
 
-  // MACD
   try {
     const macdInput = {
       values: closes,
@@ -46,7 +37,6 @@ export async function calculateAllIndicators(data) {
     indicators.macd_histogram = [];
   }
 
-  // SMA
   try {
     indicators.sma_20 = SMA.calculate({ values: closes, period: 20 });
     indicators.sma_50 = SMA.calculate({ values: closes, period: 50 });
@@ -55,7 +45,6 @@ export async function calculateAllIndicators(data) {
     indicators.sma_50 = [];
   }
 
-  // EMA
   try {
     indicators.ema_12 = EMA.calculate({ values: closes, period: 12 });
     indicators.ema_26 = EMA.calculate({ values: closes, period: 26 });
@@ -64,7 +53,6 @@ export async function calculateAllIndicators(data) {
     indicators.ema_26 = [];
   }
 
-  // Bollinger Bands
   try {
     const bbInput = {
       values: closes,
@@ -81,7 +69,6 @@ export async function calculateAllIndicators(data) {
     indicators.bb_lower = [];
   }
 
-  // Support/Resistance
   try {
     const window = 20;
     const supportResistance = calculateSupportResistance(highs, lows, window);
@@ -90,7 +77,6 @@ export async function calculateAllIndicators(data) {
     indicators.support_resistance = { resistance: null, support: null };
   }
 
-  // Volume SMA
   try {
     indicators.volume_sma = SMA.calculate({ values: volumes, period: 20 });
   } catch (error) {
@@ -100,9 +86,6 @@ export async function calculateAllIndicators(data) {
   return indicators;
 }
 
-/**
- * Calculer les niveaux de support et résistance
- */
 function calculateSupportResistance(highs, lows, window) {
   if (highs.length < window || lows.length < window) {
     return { resistance: null, support: null };

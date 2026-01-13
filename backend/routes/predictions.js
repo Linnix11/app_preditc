@@ -1,6 +1,3 @@
-/**
- * Routes pour les prédictions boursières
- */
 import express from 'express';
 import { validateSymbol, validateTimeframe } from '../utils/validators.js';
 import { ValidationError, PredictionError } from '../utils/exceptions.js';
@@ -9,15 +6,11 @@ import { generatePrediction } from '../services/predictionService.js';
 
 const router = express.Router();
 
-/**
- * GET /api/predictions/:symbol?timeframe=1d
- * Obtenir une prédiction complète pour un symbole
- */
 router.get('/:symbol', async (req, res, next) => {
   try {
     const symbol = validateSymbol(req.params.symbol);
     const timeframe = validateTimeframe(req.query.timeframe || '1d');
-    
+
     const prediction = await generatePrediction(symbol, timeframe);
     res.json(prediction);
   } catch (error) {
@@ -29,20 +22,16 @@ router.get('/:symbol', async (req, res, next) => {
   }
 });
 
-/**
- * GET /api/predictions/batch/predictions?symbols=AAPL,MSFT&timeframe=1d
- * Obtenir des prédictions pour plusieurs symboles
- */
 router.get('/batch/predictions', async (req, res, next) => {
   try {
     const { symbols, timeframe = '1d' } = req.query;
-    
+
     if (!symbols) {
       return res.status(400).json({ error: 'Paramètre symbols requis' });
     }
 
     const symbolList = symbols.split(',').map(s => validateSymbol(s.trim())).filter(Boolean);
-    
+
     if (symbolList.length === 0) {
       return res.status(400).json({ error: 'Aucun symbole valide fourni' });
     }
@@ -52,10 +41,9 @@ router.get('/batch/predictions', async (req, res, next) => {
     }
 
     const validatedTimeframe = validateTimeframe(timeframe);
-    
+
     const predictions = {};
-    
-    // Générer les prédictions en parallèle
+
     const promises = symbolList.map(async (symbol) => {
       try {
         return { symbol, data: await generatePrediction(symbol, validatedTimeframe) };
@@ -66,7 +54,7 @@ router.get('/batch/predictions', async (req, res, next) => {
     });
 
     const results = await Promise.all(promises);
-    
+
     results.forEach(({ symbol, data, error }) => {
       if (error) {
         predictions[symbol] = { error, symbol };

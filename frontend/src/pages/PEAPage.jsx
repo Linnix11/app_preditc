@@ -13,19 +13,21 @@ function PEAPage() {
   const [filteredStocks, setFilteredStocks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [filter, setFilter] = useState('all') // all, recommended, high-dividend, low-pe
+  const [filter, setFilter] = useState('all')
 
-  useEffect(() => {
-    loadStocks()
-  }, [])
-
-  // Mise à jour en temps réel via WebSocket
   useEffect(() => {
     if (wsPeaStocks && wsPeaStocks.stocks) {
       setStocks(wsPeaStocks.stocks)
       setLoading(false)
+      setError(null)
     }
   }, [wsPeaStocks])
+
+  useEffect(() => {
+    if (!wsPeaStocks) {
+      loadStocks()
+    }
+  }, [])
 
   useEffect(() => {
     applyFilter()
@@ -50,7 +52,7 @@ function PEAPage() {
 
     switch (filter) {
       case 'recommended':
-        filtered = filtered.filter(s => 
+        filtered = filtered.filter(s =>
           s.recommendation === 'Fortement Recommandé' || s.recommendation === 'Recommandé'
         )
         break
@@ -64,7 +66,6 @@ function PEAPage() {
         break
     }
 
-    // Trier par score
     filtered.sort((a, b) => b.score - a.score)
     setFilteredStocks(filtered)
   }
@@ -204,7 +205,7 @@ function PEAPage() {
                   <TrendingDown size={18} />
                 )}
                 <span>
-                  {stock.change >= 0 ? '+' : ''}{stock.change?.toFixed(2)} 
+                  {stock.change >= 0 ? '+' : ''}{stock.change?.toFixed(2)}
                   ({stock.change_percent >= 0 ? '+' : ''}{stock.change_percent?.toFixed(2)}%)
                 </span>
               </div>
@@ -227,7 +228,7 @@ function PEAPage() {
                 <div className="metric-item">
                   <span className="metric-label">Market Cap</span>
                   <span className="metric-value">
-                    {stock.market_cap > 1000000000 
+                    {stock.market_cap > 1000000000
                       ? `${(stock.market_cap / 1000000000).toFixed(1)}B`
                       : `${(stock.market_cap / 1000000).toFixed(1)}M`
                     }

@@ -1,15 +1,26 @@
 import { useState, useEffect, memo } from 'react'
 import { TrendingUp, TrendingDown, Package } from 'lucide-react'
 import { commoditiesAPI } from '../services/api'
+import { useWebSocket } from '../hooks/useWebSocket'
 import LoadingSpinner from './LoadingSpinner'
 import './Commodities.css'
 
 const Commodities = memo(function Commodities() {
+  const { commodities: wsCommodities } = useWebSocket()
   const [commodities, setCommodities] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadCommodities()
+    if (wsCommodities && wsCommodities.commodities) {
+      setCommodities(wsCommodities.commodities.slice(0, 15))
+      setLoading(false)
+    }
+  }, [wsCommodities])
+
+  useEffect(() => {
+    if (!wsCommodities) {
+      loadCommodities()
+    }
   }, [])
 
   const loadCommodities = async () => {

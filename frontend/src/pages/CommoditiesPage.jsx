@@ -11,19 +11,13 @@ function CommoditiesPage() {
   const [groupedCommodities, setGroupedCommodities] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [view, setView] = useState('grouped') // grouped, list
-  const [filter, setFilter] = useState('all') // all, energy, metals, agriculture
+  const [view, setView] = useState('grouped')
+  const [filter, setFilter] = useState('all')
 
-  useEffect(() => {
-    loadCommodities()
-  }, [])
-
-  // Mise à jour en temps réel via WebSocket
   useEffect(() => {
     if (wsCommodities && wsCommodities.commodities) {
       setCommodities(wsCommodities.commodities)
-      
-      // Grouper par catégorie
+
       const grouped = wsCommodities.commodities.reduce((acc, commodity) => {
         if (!acc[commodity.category]) {
           acc[commodity.category] = []
@@ -33,8 +27,15 @@ function CommoditiesPage() {
       }, {})
       setGroupedCommodities(grouped)
       setLoading(false)
+      setError(null)
     }
   }, [wsCommodities])
+
+  useEffect(() => {
+    if (!wsCommodities) {
+      loadCommodities()
+    }
+  }, [])
 
   useEffect(() => {
     applyFilter()
@@ -46,8 +47,7 @@ function CommoditiesPage() {
       setError(null)
       const response = await commoditiesAPI.getCommodities(50)
       setCommodities(response.data.commodities || [])
-      
-      // Grouper par catégorie
+
       const grouped = (response.data.commodities || []).reduce((acc, commodity) => {
         if (!acc[commodity.category]) {
           acc[commodity.category] = []
@@ -65,7 +65,7 @@ function CommoditiesPage() {
   }
 
   const applyFilter = () => {
-    // Le filtrage est géré par la vue groupée
+
   }
 
   if (loading) {
@@ -86,8 +86,8 @@ function CommoditiesPage() {
   }
 
   const categories = Object.keys(groupedCommodities)
-  const filteredCategories = filter === 'all' 
-    ? categories 
+  const filteredCategories = filter === 'all'
+    ? categories
     : categories.filter(cat => {
         if (filter === 'energy') return cat === 'Énergie'
         if (filter === 'metals') return cat.includes('Métaux')

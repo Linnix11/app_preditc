@@ -12,15 +12,15 @@ const api = axios.create({
 export const marketDataAPI = {
   getQuote: (symbol) => api.get(`/api/market/quote/${symbol}`),
   getQuotes: (symbols) => api.get(`/api/market/quotes?symbols=${Array.isArray(symbols) ? symbols.join(',') : symbols}`),
-  getHistorical: (symbol, period = '1mo', interval = '1d') => 
+  getHistorical: (symbol, period = '1mo', interval = '1d') =>
     api.get(`/api/market/historical/${symbol}?period=${period}&interval=${interval}`),
   searchSymbol: (query) => api.get(`/api/market/search?query=${encodeURIComponent(query)}`)
 }
 
 export const predictionsAPI = {
-  getPrediction: (symbol, timeframe = '1d') => 
+  getPrediction: (symbol, timeframe = '1d') =>
     api.get(`/api/predictions/${symbol}?timeframe=${timeframe}`),
-  getBatchPredictions: (symbols, timeframe = '1d') => 
+  getBatchPredictions: (symbols, timeframe = '1d') =>
     api.get(`/api/predictions/batch/predictions?symbols=${Array.isArray(symbols) ? symbols.join(',') : symbols}&timeframe=${timeframe}`)
 }
 

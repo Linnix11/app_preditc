@@ -1,6 +1,3 @@
-/**
- * Exceptions personnalisées pour l'application
- */
 export class APIException extends Error {
   constructor(message, statusCode = 500, details = {}) {
     super(message);

@@ -8,24 +8,59 @@ import './TomorrowPredictionsPage.css'
 
 function TomorrowPredictionsPage() {
   const navigate = useNavigate()
-  const { predictions: wsPredictions, isConnected } = useWebSocket()
+  const { predictions: wsPredictions, symbolQuotes, subscribeSymbol, unsubscribeSymbol, isConnected } = useWebSocket()
   const [predictions, setPredictions] = useState([])
   const [filteredPredictions, setFilteredPredictions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [filter, setFilter] = useState('all') // all, bullish, bearish, high-confidence
+  const [filter, setFilter] = useState('all')
 
-  useEffect(() => {
-    loadPredictions()
-  }, [])
-
-  // Mise à jour en temps réel via WebSocket
   useEffect(() => {
     if (wsPredictions && wsPredictions.predictions) {
-      setPredictions(wsPredictions.predictions)
-      setLoading(false)
+      const symbols = wsPredictions.predictions.map(p => p.symbol)
+
+      symbols.forEach(symbol => {
+        subscribeSymbol(symbol)
+      })
+
+      return () => {
+
+        symbols.forEach(symbol => {
+          unsubscribeSymbol(symbol)
+        })
+      }
     }
-  }, [wsPredictions])
+  }, [wsPredictions, subscribeSymbol, unsubscribeSymbol])
+
+  useEffect(() => {
+    if (wsPredictions && wsPredictions.predictions) {
+      const updatedPredictions = wsPredictions.predictions.map(p => {
+
+        const realTimeQuote = symbolQuotes.get(p.symbol)
+        const currentPrice = realTimeQuote?.price || p.current_price
+
+        const predictedChange = p.predicted_price - currentPrice
+        const predictedChangePercent = currentPrice > 0 ? (predictedChange / currentPrice) * 100 : p.predicted_change_percent
+
+        return {
+          ...p,
+          current_price: currentPrice,
+          predicted_change: predictedChange,
+          predicted_change_percent: predictedChangePercent
+        }
+      })
+
+      setPredictions(updatedPredictions)
+      setLoading(false)
+      setError(null)
+    }
+  }, [wsPredictions, symbolQuotes])
+
+  useEffect(() => {
+    if (!wsPredictions) {
+      loadPredictions()
+    }
+  }, [])
 
   useEffect(() => {
     applyFilter()
@@ -179,7 +214,7 @@ function TomorrowPredictionsPage() {
                   <TrendingDown size={20} />
                 )}
                 <span>
-                  {pred.predicted_change >= 0 ? '+' : ''}{pred.predicted_change?.toFixed(2)} 
+                  {pred.predicted_change >= 0 ? '+' : ''}{pred.predicted_change?.toFixed(2)}
                   ({pred.predicted_change >= 0 ? '+' : ''}{pred.predicted_change_percent?.toFixed(2)}%)
                 </span>
               </div>

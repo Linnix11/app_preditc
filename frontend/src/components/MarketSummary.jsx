@@ -5,13 +5,13 @@ import './MarketSummary.css'
 const MarketSummary = memo(function MarketSummary({ gainers, losers, liveData }) {
   const summary = useMemo(() => {
     const allMovers = [...(gainers || []), ...(losers || [])]
-    
+
     if (allMovers.length === 0) return null
 
     const avgGain = gainers.length > 0
       ? gainers.reduce((sum, g) => sum + g.change_percent, 0) / gainers.length
       : 0
-    
+
     const avgLoss = losers.length > 0
       ? losers.reduce((sum, l) => sum + Math.abs(l.change_percent), 0) / losers.length
       : 0

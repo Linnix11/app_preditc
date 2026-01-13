@@ -13,7 +13,6 @@ function QuickSearch({ onSymbolSelect }) {
   const { get, set } = useCache()
   const debouncedQuery = useDebounce(query, 300)
 
-  // Symboles populaires pour suggestions rapides
   const popularSymbols = useMemo(() => [
     { symbol: 'AAPL', name: 'Apple Inc.' },
     { symbol: 'MSFT', name: 'Microsoft Corporation' },
@@ -28,7 +27,6 @@ function QuickSearch({ onSymbolSelect }) {
       return
     }
 
-    // Vérifier le cache
     const cacheKey = `search_${searchQuery}`
     const cached = get(cacheKey)
     if (cached && Date.now() - cached.timestamp < 60000) {
@@ -41,8 +39,7 @@ function QuickSearch({ onSymbolSelect }) {
       const response = await marketDataAPI.searchSymbol(searchQuery)
       const searchResults = response.data.results || []
       setResults(searchResults)
-      
-      // Mettre en cache
+
       set(cacheKey, { results: searchResults, timestamp: Date.now() })
     } catch (error) {
       console.error('Erreur recherche:', error)
@@ -52,7 +49,6 @@ function QuickSearch({ onSymbolSelect }) {
     }
   }, [get, set])
 
-  // Recherche avec debounce
   useEffect(() => {
     if (debouncedQuery) {
       searchSymbols(debouncedQuery)

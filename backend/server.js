@@ -1,7 +1,3 @@
-/**
- * Serveur Express principal pour l'API de prédictions boursières
- * Backend entièrement en JavaScript/Node.js
- */
 import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
@@ -9,10 +5,8 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import logger from './utils/logger.js';
 
-// Charger les variables d'environnement
 dotenv.config();
 
-// Import des routes
 import marketRoutes from './routes/market.js';
 import predictionRoutes from './routes/predictions.js';
 import tomorrowPredictionRoutes from './routes/tomorrowPredictions.js';
@@ -23,21 +17,16 @@ import peaRoutes from './routes/pea.js';
 import commoditiesRoutes from './routes/commodities.js';
 import googleRoutes from './routes/google.js';
 
-// Import des services
 import { initializeServices, cleanupServices } from './services/index.js';
 import { setupWebSocket } from './websocket/socketManager.js';
 
-// Configuration
 const PORT = process.env.PORT || 8000;
 const HOST = process.env.HOST || '0.0.0.0';
 
-// Créer l'application Express
 const app = express();
 
-// Créer le serveur HTTP
 const httpServer = createServer(app);
 
-// Configurer Socket.io
 const io = new Server(httpServer, {
   cors: {
     origin: [
@@ -51,7 +40,6 @@ const io = new Server(httpServer, {
   }
 });
 
-// Middleware
 app.use(cors({
   origin: [
     "http://localhost:3000",
@@ -64,13 +52,11 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Middleware de logging
 app.use((req, res, next) => {
   logger.info(`${req.method} ${req.path}`);
   next();
 });
 
-// Routes
 app.get('/', (req, res) => {
   res.json({
     message: "API Prédictions Boursières",
@@ -91,7 +77,7 @@ app.get('/api/health', async (req, res) => {
   try {
     const dataFetcher = (await import('./services/dataFetcher.js')).default;
     const health = await dataFetcher.checkHealth();
-    
+
     res.json({
       status: "healthy",
       timestamp: Date.now(),
@@ -112,7 +98,6 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Enregistrer les routes
 app.use('/api/market', marketRoutes);
 app.use('/api/predictions', predictionRoutes);
 app.use('/api/tomorrow-predictions', tomorrowPredictionRoutes);
@@ -123,7 +108,6 @@ app.use('/api/pea', peaRoutes);
 app.use('/api/commodities', commoditiesRoutes);
 app.use('/api/google', googleRoutes);
 
-// Middleware de gestion d'erreurs
 app.use((err, req, res, next) => {
   logger.error('Error:', err);
   res.status(err.status || 500).json({
@@ -132,10 +116,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Configuration WebSocket
 setupWebSocket(io);
 
-// Gestion de l'arrêt propre
 process.on('SIGTERM', async () => {
   logger.info('SIGTERM signal received: closing HTTP server');
   await cleanupServices();
@@ -153,13 +135,10 @@ process.on('SIGINT', async () => {
   });
 });
 
-// Démarrer le serveur
 async function startServer() {
   try {
-    // Initialiser les services
     await initializeServices();
-    
-    // Démarrer le serveur HTTP
+
     httpServer.listen(PORT, HOST, () => {
       logger.info(`🚀 Serveur démarré sur http://${HOST}:${PORT}`);
       logger.info(`📊 API disponible sur http://${HOST}:${PORT}/api`);

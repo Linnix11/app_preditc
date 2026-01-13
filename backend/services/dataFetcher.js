@@ -1,43 +1,29 @@
-/**
- * Service pour récupérer les données boursières en temps réel
- * Compatible avec yahoo-finance2 v3
- */
 import YahooFinance from 'yahoo-finance2';
 import axios from 'axios';
 import logger from '../utils/logger.js';
 import config from '../config.js';
 
-// Instancier YahooFinance pour v3
 const yahooFinance = new YahooFinance();
 
 class DataFetcher {
   constructor() {
     this.cache = new Map();
-    this.cacheTtl = config.cacheTtl * 1000; // Convertir en ms
+    this.cacheTtl = config.cacheTtl * 1000;
     this.httpClient = axios.create({
       timeout: config.httpTimeout
     });
     this.healthStatus = true;
   }
 
-  /**
-   * Initialiser le service
-   */
   async initialize() {
     logger.info('DataFetcher initialisé');
   }
 
-  /**
-   * Nettoyer les ressources
-   */
   async cleanup() {
     this.cache.clear();
     logger.info('DataFetcher nettoyé');
   }
 
-  /**
-   * Vérifier l'état du service
-   */
   async checkHealth() {
     return {
       status: this.healthStatus ? 'healthy' : 'unhealthy',
@@ -46,21 +32,17 @@ class DataFetcher {
     };
   }
 
-  /**
-   * Obtenir une cotation en temps réel
-   */
   async getLiveQuote(symbol) {
     try {
       const cacheKey = `quote_${symbol}`;
       const cached = this.cache.get(cacheKey);
-      
+
       if (cached && Date.now() - cached.timestamp < this.cacheTtl) {
         return cached.data;
       }
 
-      // yahoo-finance2 v3 utilise quote() directement
       const quote = await yahooFinance.quote(symbol);
-      
+
       if (!quote || (!quote.regularMarketPrice && !quote.price)) {
         throw new Error(`Aucune donnée pour ${symbol}`);
       }
@@ -72,6 +54,7 @@ class DataFetcher {
 
       const result = {
         symbol: symbol.toUpperCase(),
+        name: quote.longName || quote.shortName || quote.displayName || symbol.toUpperCase(),
         price: parseFloat(currentPrice.toFixed(2)),
         change: parseFloat(change.toFixed(2)),
         change_percent: parseFloat(changePercent.toFixed(2)),
@@ -88,7 +71,6 @@ class DataFetcher {
         dividend_yield: quote.dividendYield || null
       };
 
-      // Mettre en cache
       this.cache.set(cacheKey, {
         data: result,
         timestamp: Date.now()
@@ -101,19 +83,15 @@ class DataFetcher {
     }
   }
 
-  /**
-   * Obtenir les données historiques
-   */
   async getHistoricalData(symbol, period = '1mo', interval = '1d') {
     try {
       const cacheKey = `historical_${symbol}_${period}_${interval}`;
       const cached = this.cache.get(cacheKey);
-      
+
       if (cached && Date.now() - cached.timestamp < this.cacheTtl) {
         return cached.data;
       }
 
-      // yahoo-finance2 v3 utilise historical() avec des options différentes
       const queryOptions = {
         period1: this._getPeriodStart(period),
         period2: Math.floor(Date.now() / 1000),
@@ -121,7 +99,7 @@ class DataFetcher {
       };
 
       const result = await yahooFinance.historical(symbol, queryOptions);
-      
+
       if (!result || result.length === 0) {
         throw new Error(`Aucune donnée historique pour ${symbol}`);
       }
@@ -146,7 +124,6 @@ class DataFetcher {
         timestamp: new Date().toISOString()
       };
 
-      // Mettre en cache
       this.cache.set(cacheKey, {
         data: response,
         timestamp: Date.now()
@@ -159,22 +136,17 @@ class DataFetcher {
     }
   }
 
-  /**
-   * Obtenir plusieurs cotations simultanément
-   */
   async getMultipleQuotes(symbols) {
     try {
       const quotes = {};
-      
-      // Limiter à 20 symboles pour éviter les timeouts
-      const symbolsToFetch = symbols.slice(0, 20);
-      
-      // Récupérer en parallèle avec timeout
+
+      const symbolsToFetch = symbols.slice(0, 30);
+
       const promises = symbolsToFetch.map(async (symbol) => {
         try {
           const quote = await Promise.race([
             this.getLiveQuote(symbol),
-            new Promise((_, reject) => 
+            new Promise((_, reject) =>
               setTimeout(() => reject(new Error('Timeout')), 10000)
             )
           ]);
@@ -186,7 +158,7 @@ class DataFetcher {
       });
 
       const results = await Promise.all(promises);
-      
+
       results.forEach(({ symbol, data, error }) => {
         if (error) {
           quotes[symbol] = { error, symbol };
@@ -202,7 +174,6 @@ class DataFetcher {
       };
     } catch (error) {
       logger.error('Erreur récupération quotes multiples:', error);
-      // Retourner un objet vide plutôt que de throw pour éviter de casser le frontend
       return {
         quotes: {},
         timestamp: new Date().toISOString(),
@@ -212,12 +183,9 @@ class DataFetcher {
     }
   }
 
-  /**
-   * Obtenir les données en direct pour le WebSocket
-   */
   async getLiveData() {
     const majorIndices = ['^GSPC', '^DJI', '^IXIC', '^FTSE', '^FCHI'];
-    
+
     try {
       const quotes = await this.getMultipleQuotes(majorIndices);
       return {
@@ -236,14 +204,10 @@ class DataFetcher {
     }
   }
 
-  /**
-   * Rechercher un symbole
-   */
   async searchSymbol(query) {
     try {
-      // yahoo-finance2 v3 utilise search() directement
       const searchResults = await yahooFinance.search(query);
-      
+
       if (!searchResults || searchResults.length === 0) {
         return [];
       }
@@ -261,9 +225,6 @@ class DataFetcher {
     }
   }
 
-  /**
-   * Calculer la date de début pour une période
-   */
   _getPeriodStart(period) {
     const now = new Date();
     const periods = {
@@ -281,12 +242,11 @@ class DataFetcher {
     const days = periods[period] || 30;
     const startDate = new Date(now);
     startDate.setDate(startDate.getDate() - days);
-    
+
     return Math.floor(startDate.getTime() / 1000);
   }
 }
 
-// Instance singleton
 const dataFetcher = new DataFetcher();
 
 export default dataFetcher;

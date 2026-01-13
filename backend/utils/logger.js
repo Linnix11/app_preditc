@@ -1,6 +1,3 @@
-/**
- * Configuration du logger Winston
- */
 import winston from 'winston';
 
 const logger = winston.createLogger({
@@ -28,7 +25,6 @@ const logger = winston.createLogger({
   ]
 });
 
-// En production, aussi logger dans un fichier
 if (process.env.NODE_ENV === 'production') {
   logger.add(new winston.transports.File({
     filename: 'error.log',

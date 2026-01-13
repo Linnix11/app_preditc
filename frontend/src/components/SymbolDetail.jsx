@@ -24,7 +24,7 @@ function SymbolDetail() {
     loadAllData()
     const interval = setInterval(() => {
       loadQuote()
-    }, 5000) // Mise à jour toutes les 5 secondes
+    }, 5000)
 
     return () => clearInterval(interval)
   }, [symbol])

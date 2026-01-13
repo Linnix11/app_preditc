@@ -27,7 +27,7 @@ const LiveMarketWidget = memo(function LiveMarketWidget({ data }) {
         {quotes.map((quote) => {
           const name = indices[quote.symbol] || quote.symbol
           const isPositive = quote.change >= 0
-          
+
           return (
             <div key={quote.symbol} className="index-card">
               <div className="index-header">

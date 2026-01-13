@@ -56,7 +56,7 @@ class WebSocketService {
 
     this.reconnectAttempts++
     const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 10000)
-    
+
     this.reconnectTimeout = setTimeout(() => {
       console.log(`Tentative de reconnexion ${this.reconnectAttempts}/${this.maxReconnectAttempts}`)
       this.connect()

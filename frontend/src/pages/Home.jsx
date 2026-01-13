@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { TrendingUp, TrendingDown, Calendar, Briefcase, Package, Newspaper, Zap, BarChart3, ArrowRight, Activity } from 'lucide-react'
+import { TrendingUp, TrendingDown, Calendar, Briefcase, Package, Newspaper, BarChart3, ArrowRight, Activity } from 'lucide-react'
 import { marketDataAPI, tomorrowPredictionsAPI, peaAPI, commoditiesAPI, marketNewsAPI } from '../services/api'
 import { useWebSocket } from '../hooks/useWebSocket'
+import { filterValidStocks, getTopGainers, getTopLosers, formatStockQuote } from '../utils/stockFormatter'
 import LoadingSpinner from '../components/LoadingSpinner'
 import './Home.css'
+
+const POPULAR_STOCKS_1 = ['AAPL', 'MSFT', 'GOOGL', 'TSLA', 'NVDA', 'META', 'AMZN', 'NFLX', 'DIS', 'WMT']
+const POPULAR_STOCKS_2 = ['JPM', 'BAC', 'V', 'MA', 'JNJ', 'UNH', 'HD', 'ADBE', 'CRM', 'INTC']
 
 function Home() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
-  const { liveData, predictions: wsPredictions, peaStocks: wsPeaStocks, commodities: wsCommodities, isConnected } = useWebSocket()
+  const { liveData, topMovers: wsTopMovers, predictions: wsPredictions, peaStocks: wsPeaStocks, commodities: wsCommodities, symbolQuotes, subscribeSymbol, unsubscribeSymbol, isConnected } = useWebSocket()
   const [stats, setStats] = useState({
     topGainers: [],
     topLosers: [],
@@ -23,15 +27,39 @@ function Home() {
     loadHomeData()
   }, [])
 
-  // Mise à jour en temps réel via WebSocket
   useEffect(() => {
     if (wsPredictions && wsPredictions.predictions) {
+      const symbols = wsPredictions.predictions.slice(0, 5).map(p => p.symbol)
+      symbols.forEach(symbol => subscribeSymbol(symbol))
+
+      return () => {
+        symbols.forEach(symbol => unsubscribeSymbol(symbol))
+      }
+    }
+  }, [wsPredictions, subscribeSymbol, unsubscribeSymbol])
+
+  useEffect(() => {
+    if (wsPredictions && wsPredictions.predictions) {
+      const updatedPredictions = wsPredictions.predictions.slice(0, 5).map(p => {
+        const realTimeQuote = symbolQuotes.get(p.symbol)
+        const currentPrice = realTimeQuote?.price || p.current_price
+        const predictedChange = p.predicted_price - currentPrice
+        const predictedChangePercent = currentPrice > 0 ? (predictedChange / currentPrice) * 100 : p.predicted_change_percent
+
+        return {
+          ...p,
+          current_price: currentPrice,
+          predicted_change: predictedChange,
+          predicted_change_percent: predictedChangePercent
+        }
+      })
+
       setStats(prev => ({
         ...prev,
-        topPredictions: wsPredictions.predictions.slice(0, 5)
+        topPredictions: updatedPredictions
       }))
     }
-  }, [wsPredictions])
+  }, [wsPredictions, symbolQuotes])
 
   useEffect(() => {
     if (wsPeaStocks && wsPeaStocks.stocks) {
@@ -51,51 +79,57 @@ function Home() {
     }
   }, [wsCommodities])
 
-  // Mise à jour des gainers/losers depuis liveData
   useEffect(() => {
-    if (liveData && liveData.quotes) {
-      const quotes = Object.values(liveData.quotes).filter(q => q && !q.error && q.price)
-      const sorted = quotes.sort((a, b) => (b.change_percent || 0) - (a.change_percent || 0))
-      
+    if (wsTopMovers) {
+      if (wsTopMovers.gainers?.length > 0) {
+        setStats(prev => ({ ...prev, topGainers: wsTopMovers.gainers.slice(0, 5).map(formatStockQuote) }))
+      }
+      if (wsTopMovers.losers?.length > 0) {
+        setStats(prev => ({ ...prev, topLosers: wsTopMovers.losers.slice(0, 5).map(formatStockQuote) }))
+      }
+    }
+  }, [wsTopMovers])
+
+  useEffect(() => {
+    if (!wsTopMovers && liveData?.data?.quotes) {
+      const validQuotes = filterValidStocks(liveData.data.quotes)
       setStats(prev => ({
         ...prev,
-        topGainers: sorted.filter(q => (q.change_percent || 0) > 0).slice(0, 5),
-        topLosers: sorted.filter(q => (q.change_percent || 0) < 0).slice(-5).reverse()
+        topGainers: getTopGainers(validQuotes),
+        topLosers: getTopLosers(validQuotes)
       }))
     }
-  }, [liveData])
+  }, [liveData, wsTopMovers])
 
   const loadHomeData = async () => {
     try {
       setLoading(true)
-      
-      // Charger toutes les données en parallèle
+
       const [gainersData, losersData, predictionsData, peaData, commoditiesData, newsData] = await Promise.allSettled([
-        marketDataAPI.getQuotes(['AAPL', 'MSFT', 'GOOGL', 'TSLA', 'NVDA']),
-        marketDataAPI.getQuotes(['META', 'AMZN', 'NFLX', 'DIS', 'WMT']),
+        marketDataAPI.getQuotes(POPULAR_STOCKS_1),
+        marketDataAPI.getQuotes(POPULAR_STOCKS_2),
         tomorrowPredictionsAPI.getTopPredictions(5),
         peaAPI.getTopStocks(5),
         commoditiesAPI.getCommodities(6),
         marketNewsAPI.getMarketNews(6)
       ])
 
-      const quotes = [
-        ...(gainersData.status === 'fulfilled' ? Object.values(gainersData.value.data.quotes || {}) : []),
-        ...(losersData.status === 'fulfilled' ? Object.values(losersData.value.data.quotes || {}) : [])
-      ].filter(q => q && !q.error && q.price)
+      const allQuotes = {
+        ...(gainersData.status === 'fulfilled' ? gainersData.value.data.quotes || {} : {}),
+        ...(losersData.status === 'fulfilled' ? losersData.value.data.quotes || {} : {})
+      }
 
-      const sorted = quotes.sort((a, b) => (b.change_percent || 0) - (a.change_percent || 0))
-      
+      const validQuotes = filterValidStocks(allQuotes)
+
       setStats({
-        topGainers: sorted.filter(q => (q.change_percent || 0) > 0).slice(0, 5),
-        topLosers: sorted.filter(q => (q.change_percent || 0) < 0).slice(-5).reverse(),
+        topGainers: getTopGainers(validQuotes),
+        topLosers: getTopLosers(validQuotes),
         topPredictions: predictionsData.status === 'fulfilled' ? (predictionsData.value.data.predictions || []).slice(0, 5) : [],
         topPEA: peaData.status === 'fulfilled' ? (peaData.value.data.stocks || []).slice(0, 5) : [],
         commodities: commoditiesData.status === 'fulfilled' ? (commoditiesData.value.data.commodities || []).slice(0, 6) : [],
         news: newsData.status === 'fulfilled' ? (newsData.value.data.news || []).slice(0, 6) : []
       })
     } catch (error) {
-      console.error('Erreur chargement données:', error)
     } finally {
       setLoading(false)
     }
@@ -135,7 +169,6 @@ function Home() {
       </div>
 
       <div className="home-sections">
-        {/* Top Gainers/Losers */}
         <section className="home-section">
           <div className="section-header">
             <div>
@@ -156,10 +189,29 @@ function Home() {
                 {stats.topGainers.length > 0 ? (
                   <ul className="stock-list">
                     {stats.topGainers.map((stock, i) => (
-                      <li key={i} className="stock-item">
-                        <span className="stock-symbol">{stock.symbol}</span>
-                        <span className="stock-price">${stock.price?.toFixed(2)}</span>
-                        <span className="stock-change positive">+{stock.change_percent?.toFixed(2)}%</span>
+                      <li
+                        key={`${stock.symbol}-${i}`}
+                        className="stock-item"
+                        onClick={() => navigate(`/symbol/${stock.symbol}`)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigate(`/symbol/${stock.symbol}`);
+                          }
+                        }}
+                      >
+                        <div className="stock-info">
+                          <span className="stock-symbol">{stock.symbol}</span>
+                          {stock.name && stock.name !== stock.symbol && (
+                            <span className="stock-name" title={stock.name}>{stock.name}</span>
+                          )}
+                        </div>
+                        <span className="stock-price">${(stock.price || 0).toFixed(2)}</span>
+                        <span className="stock-change positive">
+                          +{(stock.change_percent || 0).toFixed(2)}%
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -177,10 +229,29 @@ function Home() {
                 {stats.topLosers.length > 0 ? (
                   <ul className="stock-list">
                     {stats.topLosers.map((stock, i) => (
-                      <li key={i} className="stock-item">
-                        <span className="stock-symbol">{stock.symbol}</span>
-                        <span className="stock-price">${stock.price?.toFixed(2)}</span>
-                        <span className="stock-change negative">{stock.change_percent?.toFixed(2)}%</span>
+                      <li
+                        key={`${stock.symbol}-${i}`}
+                        className="stock-item"
+                        onClick={() => navigate(`/symbol/${stock.symbol}`)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigate(`/symbol/${stock.symbol}`);
+                          }
+                        }}
+                      >
+                        <div className="stock-info">
+                          <span className="stock-symbol">{stock.symbol}</span>
+                          {stock.name && stock.name !== stock.symbol && (
+                            <span className="stock-name" title={stock.name}>{stock.name}</span>
+                          )}
+                        </div>
+                        <span className="stock-price">${(stock.price || 0).toFixed(2)}</span>
+                        <span className="stock-change negative">
+                          {(stock.change_percent || 0).toFixed(2)}%
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -192,7 +263,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Prédictions du Lendemain */}
         <section className="home-section">
           <div className="section-header">
             <div>
@@ -231,7 +301,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Actions PEA */}
         <section className="home-section">
           <div className="section-header">
             <div>
@@ -272,7 +341,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Matières Premières */}
         <section className="home-section">
           <div className="section-header">
             <div>
@@ -308,7 +376,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Actualités */}
         <section className="home-section">
           <div className="section-header">
             <div>
@@ -379,7 +446,6 @@ function Home() {
           </div>
         </section>
 
-        {/* Actions rapides */}
         <section className="home-section">
           <h2>Accès Rapide</h2>
           <div className="quick-actions">

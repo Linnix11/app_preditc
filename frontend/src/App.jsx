@@ -5,7 +5,6 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import LoadingSpinner from './components/LoadingSpinner'
 import './App.css'
 
-// Lazy loading des pages pour améliorer les performances
 const Home = lazy(() => import('./pages/Home'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const SymbolDetail = lazy(() => import('./pages/SymbolDetail'))

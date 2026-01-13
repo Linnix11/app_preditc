@@ -1,12 +1,6 @@
-/**
- * Point d'entrée pour tous les services
- */
 import dataFetcher from './dataFetcher.js';
 import logger from '../utils/logger.js';
 
-/**
- * Initialiser tous les services
- */
 export async function initializeServices() {
   try {
     await dataFetcher.initialize();
@@ -17,9 +11,6 @@ export async function initializeServices() {
   }
 }
 
-/**
- * Nettoyer tous les services
- */
 export async function cleanupServices() {
   try {
     await dataFetcher.cleanup();
